@@ -1,6 +1,6 @@
 ---
 name: my-tasks
-description: Builds and maintains a private task page fed by the person's own messages (WhatsApp on a Mac, Gmail, Calendar, meeting notes), in English or Arabic. Use it when someone asks for a personal task system, wants tasks pulled out of their chats or email, asks "what did I drop?" or "what am I late on?", wants to import new tasks on a schedule, wants Claude Duet to follow up on their tasks, or wants to change their My tasks page. Also on Arabic asks such as "اعملي سيستم تاسكات", "طلّع التاسكات من الواتساب", "راجع رسايلي وقولي مسقط إيه".
+description: Builds and maintains a private task page fed by the person's own messages (WhatsApp on a Mac, Gmail, Calendar, meeting notes), in English or Arabic. Use it when someone asks for a personal task system, wants tasks pulled out of their chats or email, asks "what did I drop?" or "what am I late on?", uploads an exported WhatsApp chat to find what they owe people, wants to import new tasks on a schedule, wants Claude Duet to follow up on their tasks, or wants to change their My tasks page. Also on Arabic asks such as "اعملي سيستم تاسكات", "طلّع التاسكات من الواتساب", "راجع رسايلي وقولي مسقط إيه", "راجع الشات ده وقولي ناسي إيه".
 ---
 
 # My tasks
@@ -15,6 +15,11 @@ A private page of the person's open tasks, plus an importer that keeps it up to 
 - Never copy passwords, codes, card or ID numbers into a task.
 - Audio is transcribed on the person's own computer or not at all.
 - Ask before each new access, such as a connector, Full Disk Access or a scheduled task.
+
+## Where to start
+- **They have a My tasks page:** work from it.
+- **They asked to set up the system:** go to section 1. In one line, mention that they can try the 5-minute review first.
+- **They uploaded an exported chat, or asked what they dropped and have no page:** follow `references/quick-review.md`. It needs no setup and creates nothing.
 
 ## 1. Ask once (3 questions at most)
 1. Their groups, for example two jobs and personal, with a colour for each. Default: Work and Personal.

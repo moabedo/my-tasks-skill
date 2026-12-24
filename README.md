@@ -1,6 +1,10 @@
 # My tasks
 
-A Claude skill that finds the tasks hidden in your WhatsApp, email and calendar, and keeps them on one private page. The page works in English and Arabic.
+**Stop losing the things people asked you for.**
+
+Requests reach you in WhatsApp chats, voice notes, emails and meetings. You say "I'll send it tomorrow", and then it's gone.
+
+This Claude skill reads those places for you, pulls out what you owe people, and keeps it on one private page: who asked, what they want, and what's late. In English and Arabic.
 
 ![The page in English, with example tasks](docs/page-en.png)
 
@@ -41,7 +45,9 @@ This project isn't made by or connected to WhatsApp, Meta, Google or Anthropic. 
 
 ## بالعربي
 
-سكيل لـ Claude بتطلّع التاسكات المستخبية في الواتساب والإيميل والكالندر، وتحطها في صفحة واحدة خاصة بيك، بالعربي أو بالإنجليزي.
+**لو شغلك متفرق بين الواتساب والإيميلات والميتنجز، وبتوعد الناس بحاجات وتنساها، دي معمولة ليك.**
+
+سكيل لـ Claude بتقرا الأماكن دي وتطلّعلك منها اللي مطلوب منك: مين طلب، عايز إيه، وإيه اللي متأخر. وكله في صفحة واحدة خاصة بيك، بالعربي أو بالإنجليزي.
 
 **التركيب:** [نزّل ملف الـ ZIP](https://github.com/moabedo/my-tasks-skill/releases/latest/download/my-tasks-skill.zip) وضيفه كـ skill من إعدادات Claude. بعدها قول لـ Claude: **"اعملي سيستم التاسكات"**.
 

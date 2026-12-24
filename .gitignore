@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.sqlite*
+WhatsApp Export/
+state.json
+run.log

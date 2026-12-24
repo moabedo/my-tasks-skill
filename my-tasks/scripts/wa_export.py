@@ -6,7 +6,7 @@ Never writes to WhatsApp's folder, never sends a message, never uses the network
 Archived chats are included. Voice notes are transcribed on this Mac if whisper.cpp is installed.
 
   python3 wa_export.py --first-run 30   # once: the last 30 days -> history/YYYY-MM.txt
-  python3 wa_export.py                  # after that: only new messages -> new/YYYY-MM-DD_HHMM.txt
+  python3 wa_export.py                  # after that: only new messages -> new/YYYY-MM-DD_HHMMSS.txt
 
 Settings (environment variables, all optional):
   MYTASKS_OUT         output folder (default: "WhatsApp Export" in Google Drive for desktop, else in ~/Documents)
@@ -36,8 +36,10 @@ APPLE_EPOCH = 978307200  # 2001-01-01
 CHAT_TYPES = (0, 1, 4)   # 0 direct, 1 group, 4 community announcements; skip status/broadcast/channels
 PLACEHOLDER = {1: "[image]", 2: "[video]", 3: "[voice note]", 4: "[contact card]", 5: "[location]",
                8: "[document]", 15: "[sticker]", 14: "[deleted message]", 11: "[gif]"}
+LATE_DAYS = 7   # a message can reach this Mac late; older than this is WhatsApp syncing history
+RETRY_DAYS = 7  # how long to keep trying a voice note that isn't downloaded or failed to transcribe
 
-SQL = f"""
+SELECT = f"""
 SELECT m.Z_PK, m.ZMESSAGEDATE, m.ZISFROMME, m.ZMESSAGETYPE, m.ZTEXT, m.ZPUSHNAME, m.ZFROMJID,
        s.Z_PK, s.ZPARTNERNAME, s.ZSESSIONTYPE, s.ZCONTACTJID,
        gm.ZCONTACTNAME, gm.ZFIRSTNAME, gm.ZMEMBERJID, mi.ZTITLE, mi.ZMEDIALOCALPATH, mi.ZMOVIEDURATION
@@ -45,48 +47,62 @@ FROM ZWAMESSAGE m
 JOIN ZWACHATSESSION s ON s.Z_PK = m.ZCHATSESSION
 LEFT JOIN ZWAGROUPMEMBER gm ON gm.Z_PK = m.ZGROUPMEMBER
 LEFT JOIN ZWAMEDIAITEM mi ON mi.Z_PK = m.ZMEDIAITEM
-WHERE m.Z_PK > ? AND m.ZMESSAGEDATE >= ? AND s.ZSESSIONTYPE IN ({",".join(map(str, CHAT_TYPES))})
-ORDER BY s.ZPARTNERNAME, m.ZMESSAGEDATE, m.Z_PK
+WHERE s.ZSESSIONTYPE IN ({",".join(map(str, CHAT_TYPES))})
 """
+ORDER = " ORDER BY s.ZPARTNERNAME, m.ZMESSAGEDATE, m.Z_PK"
+
+
+def voice_key(pk, mdate):
+    """Row ids start again when WhatsApp rebuilds its database, so the id alone can point to another message."""
+    return f"{pk}-{int(mdate or 0)}"
+
+
+def run_whisper(wavs):
+    """wavs: [(key, wav)]. Caches the text of each file that whisper finished; returns how many."""
+    cmd = [WHISPER, "-m", str(MODEL), "-l", VOICE_LANG, "-nt", "-np", "-otxt"]
+    for _, w in wavs:
+        cmd += ["-f", str(w)]
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    done = 0
+    for key, w in wavs:
+        out = Path(str(w) + ".txt")
+        if out.exists():  # no file = whisper failed, so don't cache it as an empty voice note
+            txt = " ".join(out.read_text(encoding="utf-8", errors="replace").replace("\ufffd", "").split())
+            (TRANS / f"{key}.txt").write_text(txt, encoding="utf-8")
+            done += 1
+    return done
 
 
 def transcribe(notes, batch=16):
-    """notes: [(pk, rel_path)]. Local whisper.cpp only; audio never leaves the Mac.
-    Caches text in transcripts/<pk>.txt ('' when audio missing/empty)."""
+    """notes: [(key, rel_path)]. Local whisper.cpp only; audio never leaves the Mac.
+    Caches text in transcripts/<key>.txt. A note with no cached text afterwards can be tried again."""
     if not (WHISPER and FFMPEG and MODEL.exists()):
         return 0  # voice notes stay as "[voice note]"
     TRANS.mkdir(parents=True, exist_ok=True)
-    todo = [(pk, rel) for pk, rel in notes if rel and not (TRANS / f"{pk}.txt").exists()]
+    todo = [(key, rel) for key, rel in notes if rel and not (TRANS / f"{key}.txt").exists()]
     done = 0
     for i in range(0, len(todo), batch):
         with tempfile.TemporaryDirectory(prefix="wa-vn-") as tmp:
             wavs = []
-            for pk, rel in todo[i:i + batch]:
+            for key, rel in todo[i:i + batch]:
                 src = SRC / "Message" / rel
                 if not src.exists():
-                    continue  # not downloaded on this Mac: stays "[voice note]"
-                wav = Path(tmp) / f"{pk}.wav"
+                    continue  # not downloaded on this Mac yet
+                wav = Path(tmp) / f"{key}.wav"
                 r = subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", str(src), "-ar", "16000", "-ac", "1", str(wav)])
                 if r.returncode == 0 and wav.exists():
-                    wavs.append((pk, wav))
-                else:
-                    (TRANS / f"{pk}.txt").write_text("")
+                    wavs.append((key, wav))
             if not wavs:
                 continue
-            cmd = [WHISPER, "-m", str(MODEL), "-l", VOICE_LANG, "-nt", "-np", "-otxt"]
-            for _, w in wavs:
-                cmd += ["-f", str(w)]
-            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            for pk, w in wavs:
-                out = Path(str(w) + ".txt")
-                txt = " ".join(out.read_text(encoding="utf-8", errors="replace").replace("\ufffd", "").split()) if out.exists() else ""
-                (TRANS / f"{pk}.txt").write_text(txt, encoding="utf-8")
-                done += 1
+            done += run_whisper(wavs)
+            left = [w for w in wavs if not (TRANS / f"{w[0]}.txt").exists()]
+            if len(wavs) > 1:  # one bad file can stop the batch: give the others their own run
+                done += sum(run_whisper([w]) for w in left)
     return done
 
 
-def voice_text(pk):
-    f = TRANS / f"{pk}.txt"
+def voice_text(key):
+    f = TRANS / f"{key}.txt"
     return f.read_text(encoding="utf-8", errors="replace").replace("\ufffd", "").strip() if f.exists() else ""
 
 
@@ -162,7 +178,7 @@ def render(row):
     if mtype == 3:
         secs = int(dur or 0)
         ph = f"[voice note {secs // 60}:{secs % 60:02d}]" if secs else "[voice note]"
-        body = voice_text(pk) or body
+        body = voice_text(voice_key(pk, mdate)) or body
     if not body and not ph:
         return None
     body = f"{ph} {body}" if (ph and body and mtype != 0) else (body or ph)
@@ -198,6 +214,37 @@ def write_grouped(path: Path, title: str, items):
             f.write("\n")
 
 
+def new_file(now):
+    """A name that isn't taken, so two runs close together never overwrite each other."""
+    while True:
+        path = OUT / "new" / f"{now:%Y-%m-%d_%H%M%S}.txt"
+        if not path.exists():
+            return path
+        now += dt.timedelta(seconds=1)
+
+
+def same_database(con, state):
+    """False when WhatsApp rebuilt its database: the last message we saw is no longer under its id."""
+    row = con.execute("SELECT ZMESSAGEDATE FROM ZWAMESSAGE WHERE Z_PK = ?", (state["last_pk"],)).fetchone()
+    # a state file from an older version has no last_pk_date: the message must at least predate that run
+    return bool(row) and (row[0] == state["last_pk_date"] if "last_pk_date" in state else (row[0] or 0) <= state["last_date"])
+
+
+def read_new(con, state):
+    """-> (rows, voice notes to try again, number of old messages skipped)"""
+    pk, date = state["last_pk"], state["last_date"]
+    if not same_database(con, state):
+        log("WhatsApp's database was rebuilt: continuing by date")
+        return con.execute(SELECT + "AND m.ZMESSAGEDATE > ?" + ORDER, (date,)).fetchall(), [], 0
+    oldest = date - LATE_DAYS * 86400
+    rows = con.execute(SELECT + "AND m.Z_PK > ? AND m.ZMESSAGEDATE >= ?" + ORDER, (pk, oldest)).fetchall()
+    skipped = con.execute("SELECT COUNT(*) FROM ZWAMESSAGE WHERE Z_PK > ? AND ZMESSAGEDATE < ?", (pk, oldest)).fetchone()[0]
+    retry = []
+    for p, d in state.get("pending_voice", []):
+        retry += con.execute(SELECT + "AND m.Z_PK = ? AND m.ZMESSAGEDATE = ?", (p, d)).fetchall()
+    return rows, retry, skipped
+
+
 def main():
     ap = argparse.ArgumentParser(description="Export WhatsApp for Mac chats to text (read-only)")
     ap.add_argument("--first-run", type=int, metavar="DAYS", help="export the last DAYS days once, then remember where it stopped")
@@ -207,16 +254,28 @@ def main():
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     if not a.first_run and "last_pk" not in state:
         sys.exit("Run it once with --first-run 30 first.")
-    last = 0 if a.first_run else state["last_pk"]
-    since = (dt.datetime.now() - dt.timedelta(days=a.first_run)).timestamp() - APPLE_EPOCH if a.first_run else 0
+    if "last_pk" in state and "last_date" not in state:  # state file from an older version
+        state["last_date"] = dt.datetime.fromisoformat(state["last_run"]).timestamp() - APPLE_EPOCH
+    clock = dt.datetime.now().timestamp() - APPLE_EPOCH
     HOME.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="wa-export-") as tmp:
         con = sqlite3.connect(f"file:{snapshot(Path(tmp))}?mode=ro", uri=True)
         NAMES.update(name_map(Path(tmp), con))
-        rows = con.execute(SQL, (last, since)).fetchall()
-        n = transcribe([(r[0], r[15]) for r in rows if r[3] == 3])
-        max_pk = con.execute("SELECT COALESCE(MAX(Z_PK),0) FROM ZWAMESSAGE").fetchone()[0]
+        if a.first_run:
+            # last_date starts here, so chats that sync only after this run don't bring years of history
+            state = {"last_date": clock - a.first_run * 86400}
+            rows, retry, skipped = con.execute(SELECT + "AND m.ZMESSAGEDATE >= ?" + ORDER, (state["last_date"],)).fetchall(), [], 0
+        else:
+            rows, retry, skipped = read_new(con, state)
+        voice = [r for r in rows + retry if r[3] == 3]
+        n = transcribe([(voice_key(r[0], r[1]), r[15]) for r in voice])
+        last_pk, last_pk_date = con.execute("SELECT Z_PK, ZMESSAGEDATE FROM ZWAMESSAGE ORDER BY Z_PK DESC LIMIT 1").fetchone() or (0, None)
+        newest = con.execute("SELECT MAX(ZMESSAGEDATE) FROM ZWAMESSAGE WHERE ZMESSAGEDATE <= ?", (clock,)).fetchone()[0] or 0
         con.close()
+    waiting = [r for r in voice if not (TRANS / f"{voice_key(r[0], r[1])}.txt").exists()] if WHISPER and FFMPEG and MODEL.exists() else []
+    pending = [[r[0], r[1]] for r in waiting if (r[1] or 0) >= clock - RETRY_DAYS * 86400]
+    # a retried voice note was already exported as a placeholder: export it again only once it has text
+    rows += [r for r in retry if voice_text(voice_key(r[0], r[1]))]
     items = [r for r in map(render, rows) if r]
     now = dt.datetime.now()
     if a.first_run:
@@ -226,9 +285,14 @@ def main():
         for ym, its in by_month.items():
             write_grouped(OUT / "history" / f"{ym}.txt", f"WhatsApp history {ym}", its)
     elif items:
-        write_grouped(OUT / "new" / f"{now:%Y-%m-%d_%H%M}.txt", f"WhatsApp new messages up to {now:%Y-%m-%d %H:%M}", items)
-    STATE.write_text(json.dumps({"last_pk": max(max_pk, last), "last_run": now.isoformat()}))
+        write_grouped(new_file(now), f"WhatsApp new messages up to {now:%Y-%m-%d %H:%M}", items)
+    STATE.write_text(json.dumps({"last_pk": last_pk, "last_pk_date": last_pk_date, "last_date": max(newest, state.get("last_date", 0)),
+                                "pending_voice": pending, "last_run": now.isoformat()}))
     msg = f"{len(items)} messages exported, {n} voice notes transcribed -> {OUT}"
+    if pending:
+        msg += f" | {len(pending)} voice notes not transcribed yet, will try again"
+    if skipped:
+        msg += f" | {skipped} old messages from a history sync skipped"
     log(msg)
     print(msg)
 

@@ -15,6 +15,7 @@ This Claude skill reads those places for you, pulls out what you owe people, and
 - Marks the tasks that Claude can start for you
 - Follows up with you during the day through Claude Duet: what's overdue, what to start with, what you finished
 - Counts what you finished this week and this month
+- Optional, off by default: a prayer tracker with today's times, in congregation or alone, sunnah, night prayer and Quran reading, plus an iPhone widget in Arabic that you can tick on. Tell Claude: "Add the prayer tracker" ([changelog](CHANGELOG.md))
 
 ## Install
 **Claude app:** [download the skill ZIP](https://github.com/moabedo/my-tasks-skill/releases/latest/download/my-tasks-skill.zip) and add it as a skill in your Claude settings.
@@ -38,6 +39,7 @@ Then tell Claude: **"Set up my tasks"**.
 - The skill is told never to send, change or delete a message.
 - Claude reads the messages you give it access to. The WhatsApp files include what other people wrote to you, so choose where they are saved.
 - Voice notes are transcribed on your Mac.
+- If you add the prayer widget, your ticks are also kept in a private Google Sheet in your own account.
 
 This project isn't made by or connected to WhatsApp, Meta, Google or Anthropic. The WhatsApp exporter reads a format that isn't documented and may stop working after an update.
 
@@ -50,6 +52,8 @@ This project isn't made by or connected to WhatsApp, Meta, Google or Anthropic. 
 سكيل لـ Claude بتقرا الأماكن دي وتطلّعلك منها اللي مطلوب منك: مين طلب، عايز إيه، وإيه اللي متأخر. وكله في صفحة واحدة خاصة بيك، بالعربي أو بالإنجليزي.
 
 **التركيب:** [نزّل ملف الـ ZIP](https://github.com/moabedo/my-tasks-skill/releases/latest/download/my-tasks-skill.zip) وضيفه كـ skill من إعدادات Claude. بعدها قول لـ Claude: **"اعملي سيستم التاسكات"**.
+
+**متابعة الصلاة (اختياري، ومقفولة في الأول):** مواقيت النهارده، جماعة ولا فردي، السنن، قيام الليل وورد القرآن، ومعاها ودجت للآيفون تعلّم منها. لو عايزها قول لـ Claude: **"ضيف متابعة الصلاة"**.
 
 **الخصوصية:** التاسكات في حسابك انت، والسكيل مابتبعتش ولا بتمسح أي رسالة. الواتساب محتاج ماك عليه WhatsApp.
 

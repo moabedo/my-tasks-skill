@@ -1,6 +1,6 @@
 ---
 name: my-tasks
-description: Builds and maintains a private task page fed by the person's own messages (WhatsApp on a Mac, Gmail, Calendar, meeting notes), in English or Arabic. Use it when someone asks for a personal task system, wants tasks pulled out of their chats or email, asks "what did I drop?" or "what am I late on?", wants to import new tasks on a schedule, wants Claude Duet to follow up on their tasks, or wants to change their My tasks page. Also on Arabic asks such as "اعملي سيستم تاسكات", "طلّع التاسكات من الواتساب", "راجع رسايلي وقولي مسقط إيه".
+description: Builds and maintains a private task page fed by the person's own messages (WhatsApp on a Mac, Gmail, Calendar, meeting notes), in English or Arabic. Use it when someone asks for a personal task system, wants tasks pulled out of their chats or email, asks "what did I drop?" or "what am I late on?", wants to import new tasks on a schedule, wants Claude Duet to follow up on their tasks, wants to track their prayers on it, or wants to change their My tasks page. Also on Arabic asks such as "اعملي سيستم تاسكات", "طلّع التاسكات من الواتساب", "راجع رسايلي وقولي مسقط إيه".
 ---
 
 # My tasks
@@ -48,6 +48,7 @@ Always offer this. Claude Duet messages the person during the day about their ta
 
 ## 7. Optional
 - **Mac app:** opened in the Claude desktop app, the page offers to install itself, with a menu bar list of tasks.
+- **Prayer tracker:** only if they ask for it or talk about tracking their prayers. Five prayers with today's times, in congregation or alone, sunnah, night prayer and Quran reading, with an iPhone widget that they can tick on. Off by default. Follow `references/prayer-tracker.md`.
 - **iPhone widget:** if this chat has a widget-building skill, offer a widget with today's count and the next tasks.
 
 ## Finish by saying

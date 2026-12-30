@@ -1,0 +1,38 @@
+{
+ "name": "تراكر الصلاة",
+ "prompt": "Prayer tracker: today's five prayers with their times, the sunnah of each prayer, the night prayer, my daily Quran reading and the last 7 days. For each prayer say if it was in congregation or alone. Show the weekday, Hijri date, date, sunrise and a live countdown to the next prayer. I tick on the widget itself, and the ticks reach my tasks page through my private sheet in Google Sheets.",
+ "look": {
+  "level": 2,
+  "style": "Five marks",
+  "idea": "Which prayers are done and which are left",
+  "hero": "Five marks that fill when a prayer is done",
+  "archetype": "dots",
+  "palette": "deep navy, white ink, green done, amber not yet, sky next",
+  "type": "default"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Sheets",
+  "tools": [
+   "get_values",
+   "update_values"
+  ],
+  "reads": [
+   "get_values"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 15
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 120
+  }
+ ]
+}
